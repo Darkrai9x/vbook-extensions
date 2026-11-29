@@ -22,6 +22,11 @@ Type-specific rules beyond `extension-api.md`. Templates (`templates/<type>/`) a
 - Player reads only `data`, `headers`, `audios[0]`, `lyrics` from `track` (no resolver `type`) → `data` must be directly playable media.
 - Detail format `album` or `audio`. Lyrics in `track.lyrics` (LRC/VTT/plain), never subtitles.
 
+## Search filters
+
+- Optional `filter.js` (`"filter": "filter.js"` in `script`) → `execute()` returns groups `{ key, title, mode: "single"|"multi", default, options: [{ title, value }] }`.
+- `search.js` then gets a 3rd arg `filters` = JSON string (`single` → string, `multi` → array; unpicked groups left out). Parse with `JSON.parse(filters || "{}")`: global search and migration call `search.js` without it.
+
 ## News and forum
 
 - Read-only; no `detail`/`toc`/`chap`: a list item opens the reader. Need ≥1 list source (`home`/`explore`/`genre`/`search`).
@@ -31,6 +36,7 @@ Type-specific rules beyond `extension-api.md`. Templates (`templates/<type>/`) a
   - Each post: stable `id` (else `floor`) — duplicates across pages drop; `user.name` required, other `user` fields optional.
 - List items: usual fields + news/forum extras (`author`, `time`, `avatar`, `replies`, `views`, `board`, `last_post`, `pinned`/`locked`/`hot`, `threads`/`posts`): API "List item fields". Board `link`/`action` normally opens a thread list (`type: "list"`).
 - Explore section types: `news_hero`, `news_list`, `board_list`, `thread_list` (`chip` etc. still work).
+- Media in `content` (images, `<video>`, `<audio>`, and `cover`) needing a `Referer`/`Cookie` → `headers`: on the article object; for posts on `{ posts, page, total_pages, headers }` (page-wide) and/or a post (merged over the page's). Embeds unaffected.
 - Leave embeds in `content` as the site has them; unsupported iframes are dropped → turn them into links (API "Embeds").
 - TTS reads `content` (forum thread one page at a time) → write real paragraphs.
 

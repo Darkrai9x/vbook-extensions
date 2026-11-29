@@ -28,7 +28,8 @@ Arguments after the script name become string `vararg` values:
 |--------|-----------|
 | detail, page, toc, chap, article | URL |
 | posts | URL, page (`""` first) |
-| search | query, page |
+| search | query, page[, filters JSON e.g. `'{"sort":"new"}'`] |
+| filter | (none) |
 | list scripts (`type: "list"`, home/genre tabs) and explore section scripts | input, page (section first page: `""`) |
 | explore-page script (`type: "explore"`) | input |
 | comment sources (`comments`/`comment`/`<comment>`) | input, next |

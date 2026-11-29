@@ -7,7 +7,7 @@ Extensions are JavaScript files that tell vBook how to fetch content from websit
 1. [Response format](#response-format)
 2. [Extension package](#extension-package) — structure, `plugin.json`, `metadata`, `script`, required scripts
 3. [Settings](#settings) — static config, dynamic `config.js`, connection limits, actions
-4. [Script templates](#script-templates) — `home`, `explore`, `genre`, list scripts, `detail`, `page`, `toc`, `chap`, `track`
+4. [Script templates](#script-templates) — `home`, `explore`, `genre`, list scripts, `filter`, `detail`, `page`, `toc`, `chap`, `track`
    (news / forum: `article`, `posts` — see [News & forum extensions](#news--forum-extensions))
 5. [Video & audio playback](#video--audio-playback) — pipeline, `chap` track list, resolvers (`native` / `auto` / `webview`)
    · [News & forum extensions](#news--forum-extensions) — `article`, `posts`, list item fields, section types
@@ -156,7 +156,8 @@ positionally:
 | `home` | Home page tabs | `execute()` |
 | `explore` | Explore page sections | `execute()` |
 | `genre` | Genre/tag list | `execute()` |
-| `search` | Search items | `execute(query, page)` |
+| `search` | Search items | `execute(query, page, filters)` |
+| `filter` | Optional search filter groups (see [filter.js](#filterjs-optional)) | `execute()` |
 | `detail` | Item detail page | `execute(url)` |
 | `toc` | Chapter list (of one TOC page) | `execute(url)` |
 | `chap` | Chapter content | `execute(url)` |
@@ -197,6 +198,7 @@ omitted from both.
 | `home` | ○ | ○ | ○ | ○ | ○ | ○ | — | — | — |
 | `explore` | ○ | ○ | ○ | ○ | ○ | ○ | — | — | — |
 | `genre` | ○ | ○ | ○ | ○ | ○ | ○ | — | — | — |
+| `filter` | ○ | ○ | ○ | ○ | ○ | ○ | — | — | — |
 | `voice` | — | — | — | — | — | — | ✓ | — | — |
 | `tts` | — | — | — | — | — | — | ✓ | — | — |
 | `language` | — | — | — | — | — | — | — | ✓ | — |
@@ -756,6 +758,7 @@ Returns a paginated list of items.
 |-------|-------------|
 | `query` | The search text, or a filter/category input (e.g. a genre URL passed as `input` from `genre`/`home`). Empty string when the user just browses a tab |
 | `page` | Next-page token — whatever the previous call returned as `data2`. Empty on the first page. Opaque: use a page number, cursor, or full URL as you like |
+| `filters` | `search.js` only, with a [filter.js](#filterjs-optional): the filter the user applied, as a JSON string — see there. Not passed (undefined) without one |
 
 Return the items as `data` and the **next** page token as `data2` (empty string
 when there are no more pages).
@@ -796,6 +799,50 @@ function execute(query, page) {
 | `tag` | string | no | Tag text (e.g. "Completed", "Hot") |
 | `host` | string | no | Base URL for a relative `link` / `cover` (default: extension `source`) |
 | `type` | string | no | Content type of the item, see below |
+
+### filter.js (optional)
+
+Declare `"filter": "filter.js"` in `script` to give the source's search a filter: a button on the
+search screen opens a sheet of the groups it returns. The user picks — one option in a `single`
+group, any number in a `multi` one — and the search runs again on Apply, with what was picked
+passed to `search.js` as its third argument.
+
+```js
+function execute() {
+    return Response.success([
+        { key: "channel", title: "Channel", mode: "single", default: "male",
+          options: [{ title: "Male", value: "male" }, { title: "Female", value: "female" }] },
+        { key: "genre", title: "Genre", mode: "multi",
+          options: [{ title: "Xianxia", value: "xianxia" }, { title: "Urban", value: "urban" }] },
+        { key: "sort", title: "Sort", mode: "single", default: "new",
+          options: [{ title: "Latest", value: "new" }, { title: "Most read", value: "view" }] },
+    ]);
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `key` | string | The group's key in `filters`. A group without one is dropped |
+| `title` | string | Group heading (translated with the list when the source is) |
+| `mode` | string | `single` (one option, the default) or `multi` (any number) |
+| `default` | string / array | Picked when the search opens and after Reset: a value, or for `multi` an array of them. Values not among `options` are ignored |
+| `options` | array | `{ title, value }`; `title` defaults to `value`. A group without options is dropped |
+
+`search.js` then gets `filters` as JSON: a `single` group's value as a string, a `multi` group's
+values as an array; a group with nothing picked is left out. The defaults go with the first search.
+
+```js
+function execute(query, page, filters) {
+    let f = JSON.parse(filters || "{}");
+    // f = { channel: "male", genre: ["xianxia", "urban"], sort: "new" }
+    let url = "https://example.com/search?q=" + query + "&page=" + (page || "1")
+        + "&channel=" + (f.channel || "") + "&genre=" + (f.genre || []).join(",") + "&sort=" + (f.sort || "");
+    // …
+}
+```
+
+The filter is only on the source's own search screen: searching every source at once, and
+migration, call `search.js` without it.
 
 #### Item `type`
 
@@ -1392,6 +1439,7 @@ function execute(url) {
         tags: doc.select(".tags a").map(function(a) { return a.text(); }),
         content: doc.select("article").html(),             // HTML, or Markdown (see content_format)
         content_format: "html",                            // "html" (default) | "markdown"
+        headers: { "Referer": url },                       // optional; for the images, videos and audio in content
         comments: [                                        // optional; like detail's `comments`
             { title: "Comments", input: "id=" + url, script: "comments.js" }
         ]
@@ -1405,6 +1453,7 @@ function execute(url) {
 | `tags` | Array of strings |
 | `content` | The article body (HTML or Markdown). Images, tables, lists, quotes, code and embeds are drawn by the app |
 | `content_format` | `html` (default) or `markdown` |
+| `headers` | Request headers (`Referer`, `Cookie`, `User-Agent`…) for every image, `<video>` and `<audio>` in `content`, and for `cover`; also used when an image is opened in the viewer. Embeds (YouTube…) are not affected |
 | `comments` | Array of `{ title, input, script }`; each is a comment source, exactly like [`comments` in detail.js](#detailjs): `script` is called as `execute(input, next)`, a non-empty `data2` is the next page's token |
 
 ### posts.js (forum)
@@ -1422,6 +1471,14 @@ return Response.success({ posts: posts, page: 3, total_pages: 12 }, hasNext ? "4
 ```
 
 Without `total_pages` the app only loads page after page (no page number, no jump).
+
+Images, `<video>` and `<audio>` in the posts are fetched with request headers when you give them: `headers` on
+the object form (`{ posts, page, total_pages, headers }`) for the whole page, and/or `headers` on a post for its
+own (merged over the page's). Embeds (YouTube…) are not affected.
+
+```js
+return Response.success({ posts: posts, page: 3, total_pages: 12, headers: { "Referer": url } }, hasNext ? "4" : "");
+```
 
 ```js
 function execute(url, page) {
