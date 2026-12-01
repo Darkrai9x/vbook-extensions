@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Grok Translate",
     "author": "vBook",
-    "version": 4,
+    "version": 5,
     "source": "https://console.x.ai",
     "description": "Dịch nội dung bằng xAI Grok API",
     "locale": "global",
