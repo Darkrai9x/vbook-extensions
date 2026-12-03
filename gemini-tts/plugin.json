@@ -2,19 +2,45 @@
   "metadata": {
     "name": "Gemini TTS",
     "author": "vBook",
-    "version": 1,
-    "source": "https://gemini.google.com",
-    "description": "Nghe truyện bằng Gemini TTS",
-    "type": "tts"
+    "version": 2,
+    "source": "https://ai.google.dev",
+    "description": "Nghe truyện bằng Gemini TTS (Gemini API, dùng API key của bạn)",
+    "locale": "global",
+    "type": "tts",
+    "nsfw": false,
+    "encrypt": false
   },
   "script": {
     "voice": "voice.js",
     "tts": "tts.js"
   },
   "config": {
-    "preload_size": 3,
+    "preload_size": 2,
+    "preload_parallel": false,
     "max_length": 1000,
-    "required_api_key": false,
-    "support_url": "https://gemini.google.com"
+    "support_url": "https://aistudio.google.com/app/apikey",
+    "api_key": {
+      "title": "API key",
+      "subtitle": "Key Gemini API (aistudio.google.com/app/apikey), mỗi dòng một key — hoặc liên kết một nhóm API key",
+      "mode": "list",
+      "default": "[]",
+      "provider": "gemini"
+    },
+    "tts_model": {
+      "title": "Model",
+      "mode": "select",
+      "default": "gemini-3.8-flash-tts",
+      "values": [
+        "gemini-3.8-flash-tts",
+        "gemini-3.8-flash-lite-tts"
+      ],
+      "subtitle": "Flash: giọng tự nhiên nhất · Flash-Lite: nhanh, rẻ hơn"
+    },
+    "tts_style": {
+      "title": "Cách đọc",
+      "subtitle": "Tuỳ chọn, cách giọng đọc, vd: calm, warm storytelling",
+      "mode": "input",
+      "default": ""
+    }
   }
 }

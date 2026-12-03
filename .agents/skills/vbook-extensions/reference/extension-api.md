@@ -284,6 +284,8 @@ User-configurable settings declared in the `config` block of `plugin.json`.
 | `list` | User adds/removes free-text rows; value is a JSON array **string** `"[\"a\",\"b\"]"`. A `default` written as a real JSON array shows empty |
 | `database` | Declares a `localDatabase` table named after the key (see [Local database](#local-database)). Not injected as a constant; the settings UI shows the title + row count and opens a list screen with add/edit/delete |
 
+A key named `api_key` can also be linked to one of the user's API key groups — see [API keys](#api-keys-api_key).
+
 **Injection.** Every static key except `mode: "database"` entries is injected into
 each script as a string constant before it runs:
 
@@ -301,6 +303,58 @@ const DOMAIN = "https://mirror.example.com";
 
 A config entry must be an object (or a bare value for the connection keys below); a
 JSON array as an entry breaks the whole extension.
+
+### API keys (`api_key`)
+
+A config entry named **`api_key`** can be linked by the user to one of their API key
+groups (Settings → API keys). Nothing links on its own: the user picks the group in the
+extension's settings. Unlinked, the entry works like any other (`input` for one typed key,
+`list` for several).
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `provider` | string | Optional. Only groups of this service are offered (`gemini`, `openai`, `anthropic`, `deepseek`, `openrouter`, or your own id, e.g. `groq` — the user can make a group for any id) |
+
+```json
+"config": {
+  "api_key": { "title": "API key", "mode": "list", "default": "[]", "provider": "openai" }
+}
+```
+
+Linked, `api_key` (the injected constant, and `localConfig.getItem("api_key")`) holds the
+group's **usable** keys, in the order the group hands them out, in the shape the entry has
+unlinked — so the same parser covers both:
+
+| Entry `mode` | Linked value |
+|---|---|
+| `list` (or a `config.js` entry, not declared statically) | every usable key, as a JSON array string |
+| anything else (`input`) | the first usable key alone — an extension reading one plain key works linked as is |
+
+Declare `api_key` in the static `config` of `plugin.json` to get the constant; a `config.js`
+entry is read with `localConfig.getItem` only.
+
+Tell the app how a key went with `localConfig.reportApiKey(key, status, message?)`:
+`"quota"` rests the key for a while (left out of the next runs), `"invalid"` turns it off
+until the user turns it on again, `"ok"` clears an earlier error. It returns `false` when
+`api_key` isn't linked or the key isn't in the group (typed keys), so calling it always is
+fine.
+
+```js
+const keys = JSON.parse(api_key || "[]");   // mode "list"
+for (const key of keys) {
+    const res = fetch(url, { headers: { "Authorization": "Bearer " + key } });
+    if (res.status === 429) { localConfig.reportApiKey(key, "quota", res.text()); continue; }
+    if (res.status === 401) { localConfig.reportApiKey(key, "invalid", res.text()); continue; }
+    localConfig.reportApiKey(key, "ok");
+    return Response.success(res.json());
+}
+return Response.error("No API key worked");
+```
+
+A round-robin group starts each run on the next key. Keys are stored on the device only
+(not synced, not in the app's backups, and the link itself isn't synced either); an extension
+sees only the group the user linked to it — but it can read every key in that group, so link
+only extensions you trust.
 
 ### Dynamic config script
 
@@ -885,17 +939,16 @@ function execute(url) {
         ongoing: true,
         nsfw: false,
         locale: "vi",
-        // Each of genres/tags/suggests/reviews/comments is { title, input, script }
+        // Each of tags/genres/suggests/reviews/comments is { title, input, script }
         // where `script` is called with `input` as args[0] to fetch that list.
-        // The detail screen shows `genres` as chips; `tags` is not displayed.
-        genres: doc.select(".tag").map(function(el) {
+        tags: doc.select(".tag").map(function(el) {
             return {
                 title: el.text(),
                 input: el.attr("href"),
                 script: "genre_items.js",
             };
         }),
-        tags: [],
+        genres: [],
         suggests: [],
         reviews: [],
         comment: null,       // single comment source, or omit
@@ -929,8 +982,8 @@ function execute(url) {
 | `ongoing` | boolean | `true` if ongoing, `false` if completed. Default `true` |
 | `nsfw` | boolean | Adult content flag. Default `false` |
 | `locale` | string | ISO language code |
-| `tags` | array | List of `{ title, input, script }`. Translated but **not displayed** on the detail screen — put the links users should see in `genres` |
-| `genres` | array | List of `{ title, input, script }`, shown as genre/tag chips on the detail screen; tapping one opens its list. Add `type: "explore"` when `script` returns explore sections (opens as an explore page) |
+| `tags` | array | List of `{ title, input, script }` |
+| `genres` | array | List of `{ title, input, script }`; add `type: "explore"` when `script` returns explore sections (opens as an explore page) |
 | `suggests` | array | Similar items `{ title, input, script }` |
 | `reviews` | array | Review items `{ title, input, script }` |
 | `comment` | object | A single comment source `{ title, input, script }` (shown before `comments`) |

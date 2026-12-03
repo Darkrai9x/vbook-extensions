@@ -17,11 +17,11 @@
     {
       "name": "Gemini TTS",
       "author": "vBook",
-      "version": 1,
-      "source": "https://gemini.google.com",
+      "version": 2,
+      "source": "https://ai.google.dev",
       "path": "https://raw.githubusercontent.com/Darkrai9x/vbook-extensions/master/gemini-tts/plugin.zip",
       "icon": "https://raw.githubusercontent.com/Darkrai9x/vbook-extensions/master/gemini-tts/icon.png",
-      "description": "Nghe truyện bằng Gemini TTS",
+      "description": "Nghe truyện bằng Gemini TTS (Gemini API, dùng API key của bạn)",
       "type": "tts"
     },
     {
