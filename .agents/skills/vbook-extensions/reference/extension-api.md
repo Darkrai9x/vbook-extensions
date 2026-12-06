@@ -306,38 +306,51 @@ JSON array as an entry breaks the whole extension.
 
 ### API keys (`api_key`)
 
-A config entry named **`api_key`** can be linked by the user to one of their API key
-groups (Settings → API keys). Nothing links on its own: the user picks the group in the
+A config entry named **`api_key`** can be linked by the user to one or more of their API
+key groups (Settings → API keys). Nothing links on its own: the user ticks the groups in the
 extension's settings. Unlinked, the entry works like any other (`input` for one typed key,
 `list` for several).
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `provider` | string | Optional. Only groups of this service are offered (`gemini`, `openai`, `anthropic`, `deepseek`, `openrouter`, or your own id, e.g. `groq` — the user can make a group for any id) |
+| `provider` | string or array | Optional. Only groups of these services are offered (`gemini`, `openai`, `anthropic`, `deepseek`, `openrouter`, or your own id, e.g. `groq` — the user can make a group for any id). One id, or an array for an extension that talks to several; none = any group |
 
 ```json
 "config": {
-  "api_key": { "title": "API key", "mode": "list", "default": "[]", "provider": "openai" }
+  "api_key": { "title": "API key", "mode": "list", "default": "[]", "provider": ["openai", "openrouter", "groq"] }
 }
 ```
 
 Linked, `api_key` (the injected constant, and `localConfig.getItem("api_key")`) holds the
-group's **usable** keys, in the order the group hands them out, in the shape the entry has
-unlinked — so the same parser covers both:
+**usable** keys of every linked group — group after group in the order the user linked them,
+each group's in the order it hands them out — in the shape the entry has unlinked, so the same
+parser covers both:
 
 | Entry `mode` | Linked value |
 |---|---|
 | `list` (or a `config.js` entry, not declared statically) | every usable key, as a JSON array string |
 | anything else (`input`) | the first usable key alone — an extension reading one plain key works linked as is |
 
-Declare `api_key` in the static `config` of `plugin.json` to get the constant; a `config.js`
+Beside it, **`api_key_groups`** holds the same keys by group, with each group's service, so an
+extension that talks to several knows which key goes where (an OpenAI key won't open Gemini):
+
+```js
+// [{ "provider": "openai", "name": "Work", "keys": ["sk-…", "sk-…"] }, { "provider": "gemini", … }]
+const groups = JSON.parse(typeof api_key_groups !== "undefined" ? api_key_groups : "[]");
+const gemini = groups.filter(g => g.provider === "gemini").flatMap(g => g.keys);
+```
+
+It is defined only while `api_key` is linked — read it as `typeof api_key_groups !== "undefined"`
+or with `localConfig.getItem("api_key_groups")` (null when unlinked).
+
+Declare `api_key` in the static `config` of `plugin.json` to get the constants; a `config.js`
 entry is read with `localConfig.getItem` only.
 
 Tell the app how a key went with `localConfig.reportApiKey(key, status, message?)`:
 `"quota"` rests the key for a while (left out of the next runs), `"invalid"` turns it off
 until the user turns it on again, `"ok"` clears an earlier error. It returns `false` when
-`api_key` isn't linked or the key isn't in the group (typed keys), so calling it always is
-fine.
+`api_key` isn't linked or the key isn't in any linked group (typed keys), so calling it always
+is fine.
 
 ```js
 const keys = JSON.parse(api_key || "[]");   // mode "list"
@@ -351,10 +364,10 @@ for (const key of keys) {
 return Response.error("No API key worked");
 ```
 
-A round-robin group starts each run on the next key. Keys are stored on the device only
+A round-robin group starts each run on its next key. Keys are stored on the device only
 (not synced, not in the app's backups, and the link itself isn't synced either); an extension
-sees only the group the user linked to it — but it can read every key in that group, so link
-only extensions you trust.
+sees only the groups the user linked to it — but it can read every key in them, so link only
+extensions you trust.
 
 ### Dynamic config script
 
@@ -939,16 +952,17 @@ function execute(url) {
         ongoing: true,
         nsfw: false,
         locale: "vi",
-        // Each of tags/genres/suggests/reviews/comments is { title, input, script }
+        // Each of genres/tags/suggests/reviews/comments is { title, input, script }
         // where `script` is called with `input` as args[0] to fetch that list.
-        tags: doc.select(".tag").map(function(el) {
+        // The detail screen shows `genres` as chips; `tags` is not displayed.
+        genres: doc.select(".tag").map(function(el) {
             return {
                 title: el.text(),
                 input: el.attr("href"),
                 script: "genre_items.js",
             };
         }),
-        genres: [],
+        tags: [],
         suggests: [],
         reviews: [],
         comment: null,       // single comment source, or omit
@@ -982,8 +996,8 @@ function execute(url) {
 | `ongoing` | boolean | `true` if ongoing, `false` if completed. Default `true` |
 | `nsfw` | boolean | Adult content flag. Default `false` |
 | `locale` | string | ISO language code |
-| `tags` | array | List of `{ title, input, script }` |
-| `genres` | array | List of `{ title, input, script }`; add `type: "explore"` when `script` returns explore sections (opens as an explore page) |
+| `tags` | array | List of `{ title, input, script }`. Translated but **not displayed** on the detail screen — put the links users should see in `genres` |
+| `genres` | array | List of `{ title, input, script }`, shown as genre/tag chips on the detail screen; tapping one opens its list. Add `type: "explore"` when `script` returns explore sections (opens as an explore page) |
 | `suggests` | array | Similar items `{ title, input, script }` |
 | `reviews` | array | Review items `{ title, input, script }` |
 | `comment` | object | A single comment source `{ title, input, script }` (shown before `comments`) |
@@ -1234,6 +1248,12 @@ function execute(data) {
                 data: "https://comment.bilibili.com/123456.xml", // URL, data: URI or raw content (required)
                 type: "bilibili",                                // format, see below; "" = auto-detect
                 label: "Bilibili",                               // display name
+            },
+            {                                // or a segment at a time, as the video plays
+                data: "https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=123456&segment_index={index}",
+                type: "bilibili-proto",
+                label: "Bilibili (live)",
+                segment: 360,                // seconds of video per file
             }
         ],
     });
@@ -1255,7 +1275,7 @@ video player (the audio player shows a generic failure).
 | `timeSkip` | array | Skip ranges `{ fromTime, toTime }` in **integer** ms (intro/outro). Non-integer values drop the entry |
 | `subtitles` | array | Array of objects `{ data, type, label, language }` — `data` required. `data` may be a URL, a `data:` URI or inline subtitle text; only VTT and SRT are parsed; `type` is informational |
 | `audios` | array | Alternate audio tracks `{ data, type, label, language, headers }` — `data` required |
-| `danmaku` | array | Danmaku (bullet comment) sources `{ data, type, label }` — `data` required. A single object, a bare string or an array of strings is also accepted; `danmakuType` (top level) gives the format of bare strings |
+| `danmaku` | array | Danmaku (bullet comment) sources `{ data, type, label, segment }` — `data` required; `segment` (seconds) makes `data` a per-segment template, see below. A single object, a bare string or an array of strings is also accepted; `danmakuType` (top level) gives the format of bare strings |
 | `lyrics` | array | **Audio.** Lyric sources `{ data, type, label, language }` or bare strings (as array elements only). For a single string use `lyric` (+ `lyricType`). The format is detected from content |
 | `drm` | object | ClearKey protection `{ scheme: "clearkey", keys }`; `keys` is EME JWK JSON or `kid:key` hex pairs (a string). Shorthand: `clearKey` / `clearkey: "<keys>"`. Only `clearkey` / `clear-key` is supported — any other scheme is ignored and the stream plays unprotected |
 
@@ -1268,7 +1288,25 @@ Legacy single-value fields are still accepted: `audio` (string), `subtitle` +
 the track's `headers`), a `data:…;base64,…` URI, or the comment file's content itself.
 Gzip / zlib / raw-deflate payloads are decompressed automatically (Bilibili serves
 deflated XML). Danmaku loads after playback starts, so a large file never delays the
-video. Supported `type` values — leave it empty (or unknown) to auto-detect:
+video, and only the source picked in the player is fetched — another one when the user
+switches to it.
+
+A source whose service serves comments in time slices (Bilibili's `seg.so`, 6 minutes
+each) can say so with `segment`: the seconds of video one file covers. `data` is then a
+template, and the player fetches the segment being watched and the next one as the video
+plays — and the one a seek lands in — instead of the whole episode before the first
+comment shows. Placeholders, all integers:
+
+| Placeholder | Value |
+|-------------|-------|
+| `{index}` | The segment's number, from **1** (Bilibili's `segment_index`) |
+| `{start}` | First second of video it covers (`(index - 1) × segment`) |
+| `{end}` | Second it ends at (`index × segment`) |
+
+A segment that loads empty or fails is asked for again the next time the video gets
+there. In the short-video feed only the first segment is fetched.
+
+Supported `type` values — leave it empty (or unknown) to auto-detect:
 
 | `type` (aliases) | Format |
 |--------|--------|
@@ -1283,7 +1321,7 @@ video. Supported `type` values — leave it empty (or unknown) to auto-detect:
 
 Comments are normalised to scrolling / top / bottom lines; scripted effects (Bilibili
 mode 7+, Niconico commands beyond position and colour) are skipped. At most 20,000
-comments per source are kept, thinned evenly across the episode.
+comments per file (per segment for a segmented source) are kept, thinned evenly across it.
 
 ---
 

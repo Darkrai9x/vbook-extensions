@@ -14,7 +14,7 @@ Type-specific rules beyond `extension-api.md`. Templates (`templates/<type>/`) a
 - Prefer `native` `.m3u8`/`.mp4`, then `auto` (sniffs an embed page; fails if no media, no webview fallback), `webview` only when both fail.
 - Embed plays only in its own player (sniffed URLs 404 natively) → `webview` JSON with an `embed` page URL; app embeds it at once, skipping the headless attempt.
 - Formats: `series`, `stream`, `short`. Stream/short list items may bypass detail via matching item types; short sections use `shape: "short"`.
-- Return episode-matched `danmaku` sources in `track` when available (API formats).
+- Return episode-matched `danmaku` sources in `track` when available (API formats). Service serving comments in time slices (Bilibili `seg.so`) → `segment` (seconds per file) + `data` template with `{index}` (from 1) / `{start}` / `{end}`.
 
 ## Audio
 
@@ -56,6 +56,10 @@ Type-specific rules beyond `extension-api.md`. Templates (`templates/<type>/`) a
 
 - Declare `chatStream`. Provider URL, key, model in config.
 - Stream with `fetch(..., {stream:true})`, `readLine()`, `ai.emitToken(...)`, or return one complete non-empty response for a non-streaming provider.
+
+## API keys (any type)
+
+- Config entry named `api_key` (static `plugin.json.config`, optional `provider` string or array) can be linked by the user to API key groups → the constant holds every linked group's usable keys in the entry's own shape (same parser). `api_key_groups` = JSON `[{ provider, name, keys }]`, defined only while linked (`typeof api_key_groups !== "undefined"` or `localConfig.getItem("api_key_groups")`). Details: API "API keys (`api_key`)".
 
 ## Shared navigation/detail
 
