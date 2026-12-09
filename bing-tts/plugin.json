@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Bing TTS",
     "author": "vBook",
-    "version": 2,
+    "version": 3,
     "source": "https://www.bing.com/translator",
     "description": "Nghe truyện bằng Bing TTS",
     "type": "tts"

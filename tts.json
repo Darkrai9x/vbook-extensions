@@ -27,7 +27,7 @@
     {
       "name": "Bing TTS",
       "author": "vBook",
-      "version": 2,
+      "version": 3,
       "source": "https://www.bing.com/translator",
       "path": "https://raw.githubusercontent.com/Darkrai9x/vbook-extensions/master/bing-tts/plugin.zip",
       "icon": "https://raw.githubusercontent.com/Darkrai9x/vbook-extensions/master/bing-tts/icon.png",
