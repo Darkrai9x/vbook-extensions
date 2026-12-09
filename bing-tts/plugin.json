@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Bing TTS",
     "author": "vBook",
-    "version": 1,
+    "version": 2,
     "source": "https://www.bing.com/translator",
     "description": "Nghe truyện bằng Bing TTS",
     "type": "tts"
@@ -13,7 +13,7 @@
   },
   "config": {
     "preload_size": 3,
-    "max_length": 600,
+    "max_length": 200,
     "required_api_key": false,
     "support_url": ""
   }
