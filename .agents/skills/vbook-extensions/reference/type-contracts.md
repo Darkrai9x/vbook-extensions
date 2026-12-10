@@ -51,6 +51,7 @@ Type-specific rules beyond `extension-api.md`. Templates (`templates/<type>/`) a
 - Declare `language` and `translate`; `model`, `style` optional. Language IDs per API.
 - `support_auto_detect`, `max_line`, `max_length` are bare values. Credentials = ordinary input settings.
 - User picks via reserved `localConfig` keys `translate_model`, `translate_style`, `translate_from_language`, `translate_to_language`; keep a fallback (unset → `null` or your `defaultValue`).
+- A book already in the target language is shown untranslated unless its source language is a variant with its own id (e.g. `{ id: "vi-convert", name: "Việt Convert", type: "from" }`); `translate.js` then gets that id as `from`.
 
 ## AI
 

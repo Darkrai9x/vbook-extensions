@@ -2446,6 +2446,12 @@ function execute() {
 }
 ```
 
+A book whose language is the target language is shown untranslated — unless the
+source language chosen for it is a *variant* of the target with its own id, e.g.
+`{ id: "vi-convert", name: "Việt Convert", type: "from" }` for a Vietnamese convert
+the engine rewrites into fluent Vietnamese. `translate.js` then receives that id as
+`from`.
+
 **model.js** (optional) — return the backends/models that the user can choose:
 
 ```js
