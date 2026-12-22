@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Claude AI",
     "author": "vBook",
-    "version": 2,
+    "version": 3,
     "source": "https://platform.claude.com",
     "description": "Trợ lý AI dùng Anthropic Claude (chat, tóm tắt, giải thích...)",
     "locale": "global",

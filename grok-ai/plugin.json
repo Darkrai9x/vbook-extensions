@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Grok AI",
     "author": "vBook",
-    "version": 1,
+    "version": 2,
     "source": "https://console.x.ai",
     "description": "Trợ lý AI dùng xAI Grok (chat, tóm tắt, giải thích...)",
     "locale": "global",

@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Edge Translate",
     "author": "vBook",
-    "version": 2,
+    "version": 3,
     "source": "https://edge.microsoft.com/translate",
     "description": "Dịch truyện bằng Edge Translate",
     "type": "translate",

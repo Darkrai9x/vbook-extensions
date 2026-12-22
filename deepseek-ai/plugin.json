@@ -2,7 +2,7 @@
   "metadata": {
     "name": "DeepSeek AI",
     "author": "vBook",
-    "version": 1,
+    "version": 2,
     "source": "https://platform.deepseek.com",
     "description": "Trợ lý AI dùng DeepSeek (chat, tóm tắt, giải thích...)",
     "locale": "global",
