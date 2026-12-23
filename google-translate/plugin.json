@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Google Translate",
     "author": "vBook",
-    "version": 2,
+    "version": 3,
     "source": "https://translate.google.com",
     "description": "Dịch truyện bằng Google Translate, không cần API key",
     "locale": "global",
