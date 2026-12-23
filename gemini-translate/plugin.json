@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Gemini Translate",
     "author": "vBook",
-    "version": 21,
+    "version": 22,
     "source": "https://ai.google.dev",
     "description": "Dịch nội dung bằng Google Gemini API",
     "locale": "global",
@@ -21,8 +21,8 @@
   },
   "config": {
     "support_auto_detect": true,
-    "max_line": 200,
-    "max_length": 12000,
+    "max_line": 1000,
+    "max_length": 40000,
     "support_url": "https://aistudio.google.com/app/apikey"
   }
 }
