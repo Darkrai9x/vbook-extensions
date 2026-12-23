@@ -11,6 +11,7 @@ Read before editing extension JS or `plugin.json`. Verified against the real Rhi
   - dynamic settings script `plugin.json.script.config` → give it another filename (e.g. `settings.js`) when `config.js` is the shared library.
 - Never declare a variable named like an injected static config key. Static settings and bare connection keys are injected as strings → parse explicitly.
 - Dynamic setting values: `localConfig.getItem(key, defaultValue)` (not injected). `mode: "database"` uses `localDatabase`.
+- State the user has no use for (ids, tokens, locks): `localStorage.setItem(key, value, true)` hides it from the extension screen, the flag repeated on every write; older apps ignore the flag and list it. Hidden on every version: a `localDatabase` table not declared in `config`. A missing key reads as `undefined` on phones, `""` on desktop → test truthiness.
 - `thread_num`, `delay`, `ignore` = bare number/boolean connection settings. `timeout` is not → `fetch(..., { timeout: ms })`.
 - Every positional `execute(...)` argument is a string. Scripts without positional args read context from `localBook`, `localConfig`, `localDatabase`.
 - `Response.success(items, next)`: `next` is a string; `""` ends paging — never `null`, `0`, or a number.

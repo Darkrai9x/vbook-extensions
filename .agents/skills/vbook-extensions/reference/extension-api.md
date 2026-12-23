@@ -6,6 +6,7 @@ Extensions are JavaScript files that tell vBook how to fetch content from websit
 
 1. [Response format](#response-format)
 2. [Extension package](#extension-package) — structure, `plugin.json`, `metadata`, `script`, required scripts
+   · [Extension repository](#extension-repository) — the repository file, its `name` / `description`
 3. [Settings](#settings) — static config, dynamic `config.js`, connection limits, actions
 4. [Script templates](#script-templates) — `home`, `explore`, `genre`, list scripts, `filter`, `detail`, `page`, `toc`, `chap`, `track`
    (news / forum: `article`, `posts` — see [News & forum extensions](#news--forum-extensions))
@@ -258,6 +259,43 @@ else the extension `type`):
 - **audio / video** → the episode's track list (see [chap.js for audio / video](#chapjs-for-audio--video))
 
 ---
+
+## Extension repository
+
+A repository is a JSON file at a public URL that lists extensions. Users add its URL in
+**Extensions → Repository**, or through a `vbookapp://install-source` link.
+
+```json
+{
+  "metadata": {
+    "name": "My Repository",
+    "author": "Author Name",
+    "description": "Novel and comic sources, updated weekly"
+  },
+  "data": [
+    {
+      "name": "Example Source",
+      "author": "Author Name",
+      "path": "https://example.com/example/plugin.zip",
+      "version": 1,
+      "source": "https://example.com",
+      "icon": "https://example.com/example/icon.png",
+      "description": "Extension description",
+      "type": "novel",
+      "locale": "vi_VN"
+    }
+  ]
+}
+```
+
+| `metadata` field | Type | Description |
+|-------|------|-------------|
+| `name` | string | Name shown in the repository list. Missing: `author` is shown, then the URL's host |
+| `author` | string | Who maintains the repository |
+| `description` | string | Short description, shown under the name (two lines at most) |
+
+`metadata` must be there; every field in it is optional. The app reads the file again when the
+repository list opens, so a changed name or description reaches users who already added it.
 
 ## Settings
 
@@ -1026,6 +1064,8 @@ function execute(url) {
 | comic | `comic` | Web comic (image list per chapter) |
 | comic | `cbz` | CBZ archive |
 | comic | `pdf` | PDF file |
+| comic | `pptx` | PPT/PPTX presentation |
+| comic | `xlsx` | XLS/XLSX workbook |
 | audio | `audio` | Single track (music, one-file audiobook) |
 | audio | `album` | Playlist — each TOC entry is a track |
 | video | `series` | TV series (episodes as chapters) |
@@ -1788,7 +1828,8 @@ let nested = elements.select(".sub-item");
 ```js
 // Persistent per-extension storage
 localStorage.setItem("key", "value");
-let val = localStorage.getItem("key");
+localStorage.setItem("token", "value", true);   // private: not listed on the extension screen
+let val = localStorage.getItem("key");          // reads both kinds
 localStorage.removeItem("key");
 localStorage.clear();
 
@@ -1805,6 +1846,11 @@ let setting = localConfig.getItem("settingKey", "fallback");
 localCookie.setCookie("name=value; path=/");
 let cookie = localCookie.getCookie();
 ```
+
+`localStorage.setItem(key, value, isPrivate)`: `isPrivate` (default `false`) keeps the item off the
+extension screen, for ids, tokens and other state the user has no use for. Each `setItem` decides
+anew, so pass it on every write of that key. Private items are still in backups, and unprotected:
+it only hides them. App versions without it ignore the argument and list the item.
 
 ### Local database
 
@@ -2194,7 +2240,7 @@ function execute(url) {
         type: "novel",
         format: "novel",
         ongoing: doc.select(".info").text().indexOf("Ongoing") !== -1,
-        tags: doc.select(".genre a").map(function(el) {
+        genres: doc.select(".genre a").map(function(el) {
             return {
                 title: el.text(),
                 input: el.attr("href"),
@@ -2675,6 +2721,7 @@ ai.emitToken("partial answer text");
 ai.emitStatus(JSON.stringify({ type: "thinking" }));
 ai.emitStatus(JSON.stringify({ type: "tool_call", tool: "get_chapter_content", position: "42" }));
 ai.emitStatus(JSON.stringify({ type: "generating" }));
+ai.emitStatus(JSON.stringify({ type: "reasoning", text: "partial reasoning" })); // thinking models
 ai.emitStatus(JSON.stringify({ type: "error", code: "quota", message: "..." }));
 ```
 
@@ -2683,9 +2730,15 @@ ai.emitStatus(JSON.stringify({ type: "error", code: "quota", message: "..." }));
 | `thinking` | — | Model is thinking |
 | `tool_call` | `tool` + tool args | A tool is running; the app builds a localized label |
 | `generating` | — | Final answer generation started |
+| `reasoning` | `text` | A piece of the model's reasoning (models that think); appended and shown folded above the answer, never part of it |
 | `error` | `code`, `message?` | Shown only if no answer text arrived. A known `code` (`quota`, `key`, `no_key`, `bad_request`, `model_not_found`, `server`, `blocked`, `empty`) shows its localized label, `message` as the detail; any other code shows the generic label |
 
 The app localizes labels by `type`; send structured data, not translated text.
+
+The app adds to the system prompt a request for a short trailer after the answer
+(`<title>…</title>` on the first turn, `<followups>` one question per line `</followups>`).
+Stream the model's text through as is: the app strips the trailer before showing or saving
+the answer, and turns it into the conversation title and suggested follow-up questions.
 
 Plus every standard API (`fetch`, `cacheStorage`, `localStorage`, `localDatabase`, `localBook`, …).
 The tool loop runs entirely inside the extension — the app does not orchestrate it.

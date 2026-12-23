@@ -1,7 +1,8 @@
 {
   "metadata": {
+    "name": "Giọng đọc",
     "author": "vBook",
-    "description": ""
+    "description": "Đọc truyện thành tiếng (TTS)"
   },
   "data": [
     {

@@ -56,6 +56,7 @@ Type-specific rules beyond `extension-api.md`. Templates (`templates/<type>/`) a
 ## AI
 
 - Declare `chatStream`. Provider URL, key, model in config.
+- Thinking models: send reasoning as `ai.emitStatus({ type: "reasoning", text })` (stringified), never mixed into the answer. Stream the model's text unchanged: the app strips the `<title>` / `<followups>` trailer it asked for.
 - Stream with `fetch(..., {stream:true})`, `readLine()`, `ai.emitToken(...)`, or return one complete non-empty response for a non-streaming provider.
 
 ## API keys (any type)
