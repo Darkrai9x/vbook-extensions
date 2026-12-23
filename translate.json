@@ -77,7 +77,7 @@
     {
       "name": "Google Translate",
       "author": "vBook",
-      "version": 1,
+      "version": 2,
       "source": "https://translate.google.com",
       "path": "https://raw.githubusercontent.com/Darkrai9x/vbook-extensions/master/google-translate/plugin.zip",
       "icon": "https://raw.githubusercontent.com/Darkrai9x/vbook-extensions/master/google-translate/icon.png",
