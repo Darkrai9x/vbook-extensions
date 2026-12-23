@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Claude AI",
     "author": "vBook",
-    "version": 3,
+    "version": 4,
     "source": "https://platform.claude.com",
     "description": "Trợ lý AI dùng Anthropic Claude (chat, tóm tắt, giải thích...)",
     "locale": "global",
@@ -25,12 +25,15 @@
     "model": {
       "title": "Model",
       "subtitle": "Claude model id",
-      "default": "claude-opus-5-5",
+      "default": "claude-opus-5-6",
       "values": [
+        "claude-opus-5-6",
+        "claude-fable-5-2",
+        "claude-sonnet-5-6",
+        "claude-haiku-5-5",
         "claude-opus-5-5",
         "claude-fable-5-1",
         "claude-sonnet-5-5",
-        "claude-haiku-5-5",
         "claude-fable-5",
         "claude-opus-5",
         "claude-opus-4-8",

@@ -2,7 +2,7 @@
   "metadata": {
     "name": "ChatGPT AI",
     "author": "vBook",
-    "version": 3,
+    "version": 4,
     "source": "https://platform.openai.com",
     "description": "Trợ lý AI dùng OpenAI ChatGPT (chat, tóm tắt, giải thích...)",
     "locale": "global",
@@ -31,22 +31,19 @@
         "gpt-6.2-sol",
         "gpt-6.1-sol",
         "gpt-6.1-terra",
+        "gpt-6.3-astra",
         "gpt-6-astra",
         "gpt-5.5",
         "gpt-5.4",
         "gpt-5.4-mini",
-        "gpt-5.2",
-        "gpt-4.1",
-        "gpt-4.1-mini",
-        "gpt-4o",
-        "gpt-4o-mini"
+        "gpt-5.2"
       ],
       "mode": "select",
       "format": "single"
     },
     "reasoning_effort": {
       "title": "Mức suy luận",
-      "subtitle": "auto: mức thấp nhất model hỗ trợ; không áp dụng cho GPT-4.1/GPT-4o",
+      "subtitle": "auto: mức thấp nhất model hỗ trợ (nhanh, rẻ)",
       "default": "auto",
       "values": [
         "auto",
@@ -56,13 +53,6 @@
       ],
       "mode": "select",
       "format": "single"
-    },
-    "temperature": {
-      "title": "Temperature",
-      "subtitle": "0.0 - 2.0; chỉ áp dụng cho GPT-4.1/GPT-4o",
-      "default": "0.7",
-      "mode": "input",
-      "format": "number"
     },
     "max_output_tokens": {
       "title": "Max output tokens",
