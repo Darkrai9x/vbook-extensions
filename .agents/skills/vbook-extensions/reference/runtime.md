@@ -35,6 +35,8 @@ if (!response.ok) return Response.error("HTTP " + response.status);
 let doc = response.html();
 ```
 
+`fetch()` sends at once; only reading the response (`ok`, `status`, `text()`…) waits. Independent requests → call every `fetch` first, then read them in order (a few at a time: sites and APIs limit the rate).
+
 jsoup selectors before regex. Regex only for values outside the DOM (embedded JSON/RSC state, inline scripts, encoded attributes, player stream URLs): select the smallest node first, unescape once in a shared helper, comment why.
 
 jsoup:
@@ -65,7 +67,7 @@ Novel/comic/audio/video/news/forum:
 Per section, by how the site serves it (static and dynamic mix freely):
 
 - **Static `items`:** data already in the response `explore.js` fetched; no extra request.
-- **Dynamic `script` (+ `input`):** data needs its own request. Script `fetch` calls are sequential → chaining in `explore.js` blocks the page; section scripts run in parallel (a few at a time, top first).
+- **Dynamic `script` (+ `input`):** data needs its own request. Requests chained in `explore.js` block the page; section scripts run in parallel (a few at a time, top first).
 
 Rules:
 

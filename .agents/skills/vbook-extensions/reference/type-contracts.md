@@ -11,8 +11,9 @@ Type-specific rules beyond `extension-api.md`. Templates (`templates/<type>/`) a
 ## Video
 
 - Required `chap` → `track`. `chap(episodeUrl)` → `[{title, data}]`; `track(data)` resolves the chosen entry.
-- Prefer `native` `.m3u8`/`.mp4`, then `auto` (sniffs an embed page; fails if no media, no webview fallback), `webview` only when both fail.
+- Prefer `native` `.m3u8`/`.mp4`/`.mpd` (DASH on iOS/desktop: finished fragmented-MP4 videos only), then `auto` (sniffs an embed page; fails if no media, no webview fallback), `webview` only when both fail.
 - Embed plays only in its own player (sniffed URLs 404 natively) → `webview` JSON with an `embed` page URL; app embeds it at once, skipping the headless attempt.
+- ClearKey streams play natively → `drm: { scheme: "clearkey", keys }` in `track`, with every key the stream uses (picture and sound often differ). No other scheme.
 - Formats: `series`, `stream`, `short`. Stream/short list items may bypass detail via matching item types; short sections use `shape: "short"`.
 - Return episode-matched `danmaku` sources in `track` when available (API formats). Service serving comments in time slices (Bilibili `seg.so`) → `segment` (seconds per file) + `data` template with `{index}` (from 1) / `{start}` / `{end}`.
 
@@ -57,7 +58,9 @@ Type-specific rules beyond `extension-api.md`. Templates (`templates/<type>/`) a
 
 - Declare `chatStream`. Provider URL, key, model in config.
 - Thinking models: send reasoning as `ai.emitStatus({ type: "reasoning", text })` (stringified), never mixed into the answer. Stream the model's text unchanged: the app strips the `<title>` / `<followups>` trailer it asked for.
-- Stream with `fetch(..., {stream:true})`, `readLine()`, `ai.emitToken(...)`, or return one complete non-empty response for a non-streaming provider.
+- Stream with `fetch(..., {stream:true})`, `readLine()`, `ai.emitToken(...)`, or return one complete non-empty response for a non-streaming provider. `readLine()` throws when the connection breaks.
+- Models read pictures → `"image_input": true` in `config`; user messages may then carry `images: [{ mime_type, data }]` (base64 JPEG) → convert to the provider's format. No flag = the chat offers no pictures.
+- Tool loop: a write tool the user refuses returns `error: "denied"`, a tool turned off `error: "disabled"` → pass on to the model, never call again.
 
 ## API keys (any type)
 
