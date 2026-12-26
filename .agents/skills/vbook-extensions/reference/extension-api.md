@@ -1065,7 +1065,7 @@ function execute(url) {
 | comic | `cbz` | CBZ archive |
 | comic | `pdf` | PDF file |
 | comic | `pptx` | PPT/PPTX presentation |
-| comic | `xlsx` | XLS/XLSX workbook |
+| comic | `xlsx` | XLS/XLSX workbook, or a CSV/TSV table (aliases `xls`, `csv`, `tsv`) |
 | audio | `audio` | Single track (music, one-file audiobook) |
 | audio | `album` | Playlist — each TOC entry is a track |
 | video | `series` | TV series (episodes as chapters) |
@@ -1317,7 +1317,7 @@ video player (the audio player shows a generic failure).
 | `audios` | array | Alternate audio tracks `{ data, type, label, language, headers }` — `data` required |
 | `danmaku` | array | Danmaku (bullet comment) sources `{ data, type, label, segment }` — `data` required; `segment` (seconds) makes `data` a per-segment template, see below. A single object, a bare string or an array of strings is also accepted; `danmakuType` (top level) gives the format of bare strings |
 | `lyrics` | array | **Audio.** Lyric sources `{ data, type, label, language }` or bare strings (as array elements only). For a single string use `lyric` (+ `lyricType`). The format is detected from content |
-| `drm` | object | ClearKey protection `{ scheme: "clearkey", keys }`; `keys` is EME JWK JSON or `kid:key` hex pairs (a string). Shorthand: `clearKey` / `clearkey: "<keys>"`. Only `clearkey` / `clear-key` is supported — any other scheme is ignored and the stream plays unprotected |
+| `drm` | object | ClearKey protection `{ scheme: "clearkey", keys }`; `keys` is a string: `kid:key` hex pairs (commas or new lines between pairs; the kid may have its UUID dashes) or EME JWK JSON. Shorthand: `clearKey` / `clearkey: "<keys>"`. Give every key the stream uses (picture and sound often have one each). Plays on every platform, whatever its `pssh`: a single MP4 file (fragmented or not), HLS with fragmented MP4 segments and DASH, under `cenc` (AES-CTR) or `cbcs` (AES-CBC); `audios` use the same keys. Not: `.ts` segments under `SAMPLE-AES`, live DASH on iOS / desktop. Only `clearkey` / `clear-key` is supported — any other scheme is ignored and the stream plays unprotected |
 
 `kind` is computed by the resolver; a `kind` returned by the script is ignored.
 
@@ -1443,10 +1443,12 @@ track's if non-empty) and `lyrics`.
 
 #### `native`
 
-`data` is already playable: an absolute `http(s)` media URL (`.m3u8`, `.mp4`, `.mkv`,
-`.webm`, …), a `data:` URI of an HLS playlist (`mpegurl` in its header), or raw
-`#EXTM3U` playlist text. Anything else (relative URL, DASH/MP4 `data:` URI) is an
-error. Pass Referer/cookies in `headers`.
+`data` is already playable: an absolute `http(s)` media URL (`.m3u8`, `.mpd`, `.mp4`,
+`.mkv`, `.webm`, …), a `data:` URI of an HLS playlist (`mpegurl` in its header) or a
+DASH manifest (`dash+xml`), or their raw text (`#EXTM3U…`, `<MPD…`; relative URLs in
+it resolve on `host`). Anything else (relative URL, MP4 `data:` URI) is an error. Pass
+Referer/cookies in `headers`. DASH on iOS / desktop: finished videos in fragmented MP4
+only, not live or WebM.
 
 ```js
 function execute(data) {
@@ -1721,7 +1723,7 @@ response.html();             // body parsed as HtmlElement
 response.html("gbk");        // parsed with charset
 response.base64();           // body as base64 string
 response.blob();             // body as Blob { size, type, base64() }
-response.readLine();         // next body line (streaming, e.g. SSE); null at end of stream
+response.readLine();         // next body line (streaming, e.g. SSE); null at end of stream, throws if the connection breaks
 
 // Original request info:
 response.request.url;
@@ -2019,7 +2021,7 @@ let resultBase64 = canvas.capture();                     // PNG, base64
 ```js
 let ws = WebSocket("wss://example.com/ws", { "Origin": "https://example.com" });
 ws.connect();              // blocks until the handshake completes; throws if it fails
-ws.send("hello");          // string -> text frame, otherwise binary
+ws.send("hello");          // string -> text frame, otherwise binary; false if the socket is closed
 ws.sendText("hello");
 ws.sendBuffer([1, 2, 255]); // array of byte values
 let frame = ws.message();  // next frame, blocking (alias: ws.receive())
@@ -2034,8 +2036,7 @@ ws.close();
 - Once the socket is closed (by either side), `message()` returns a frame with
   `type: "close"` instead of blocking, and `readyState` reads `CLOSED`.
 - `frame.data` is a byte array (signed values on Android/desktop); binary frames are
-  not usable on iOS. On iOS a failed `connect()` does not throw — check
-  `ws.readyState === ws.OPEN`.
+  not usable on iOS.
 
 ### Translation (Quick Translator)
 
@@ -2651,7 +2652,8 @@ the pick as that setting's value; without `values` the picker is hidden.
 
 `execute(messagesJson, selectedModel)`:
 
-- `messagesJson` — JSON array `[{ role: "system" | "user" | "assistant", content: "..." }]`.
+- `messagesJson` — JSON array `[{ role: "system" | "user" | "assistant", content: "...", images? }]`.
+  `images` is only there on a user message with pictures, see [Image input](#image-input).
 - `selectedModel` — model picked in the chat UI; empty = use the extension's default.
 
 Read the SSE response line-by-line with `response.readLine()` (returns `null` at end
@@ -2698,6 +2700,27 @@ function execute(messagesJson, selectedModel) {
 }
 ```
 
+### Image input
+
+An extension whose models read pictures declares it with a plain flag in `config`:
+
+```json
+"config": { "image_input": true }
+```
+
+The chat then lets the user attach images, and a user message that has some carries them:
+
+```json
+{ "role": "user", "content": "What book is this?", "images": [{ "mime_type": "image/jpeg", "data": "<base64>" }] }
+```
+
+- Always JPEG, at most 1568 px on the long side; `data` is plain base64, without a `data:` prefix.
+- At most 5 images per request, the newest of the conversation: earlier messages keep theirs while
+  they fit. `content` is never empty and says when some images were left out.
+- Convert them to the provider's own format (`image_url`, `inlineData`, …); a provider that keeps
+  the conversation itself only needs those of the last message.
+- Without the flag, `images` is never sent and the chat doesn't offer to attach any.
+
 ### Tool functions (agent)
 
 An AI extension can build its own tool/agent loop: send the provider the tool
@@ -2713,6 +2736,10 @@ ai.executeTool(name, args);    // runs a tool, returns its JSON result (object)
 
 - In plan mode, write tools are omitted; a write tool called without approval returns
   `{ "error": "plan_mode", ... }` — describe the change instead of retrying.
+- A write tool waits for the user to allow it. Refused, it returns `{ "error": "denied", ... }`: pass it
+  on to the model, don't call the tool again.
+- A tool the user turned off returns `{ "error": "disabled", ... }`, whoever calls it.
+- Text after a `tool_call` status starts a new paragraph: the app adds the blank line.
 
 **Streaming status** (shown in the chat UI, never appended to the answer):
 

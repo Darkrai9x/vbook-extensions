@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Gemini AI",
     "author": "vBook",
-    "version": 8,
+    "version": 9,
     "source": "https://ai.google.dev",
     "description": "Trợ lý AI dùng Google Gemini (chat, tóm tắt, giải thích...)",
     "locale": "global",
@@ -85,6 +85,7 @@
       "format": "number"
     },
     "required_api_key": true,
+    "image_input": true,
     "support_url": "https://aistudio.google.com/app/apikey"
   }
 }

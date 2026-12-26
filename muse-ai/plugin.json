@@ -1,0 +1,26 @@
+{
+  "metadata": {
+    "name": "Muse AI",
+    "author": "vBook",
+    "version": 9,
+    "source": "https://muse.ai",
+    "description": "Trợ lý AI dùng tài khoản Muse (muse.ai) của bạn. Đăng nhập muse.ai trong trình duyệt của vBook trước khi dùng",
+    "locale": "global",
+    "regexp": "",
+    "type": "ai",
+    "nsfw": false,
+    "encrypt": true
+  },
+  "script": {
+    "chatStream": "chat_stream.js"
+  },
+  "config": {
+    "muse_session": {
+      "title": "Cookie hatch_sess (chỉ khi không đăng nhập được bằng trình duyệt vBook)",
+      "default": "",
+      "mode": "input"
+    },
+    "image_input": true,
+    "support_url": "https://muse.ai"
+  }
+}

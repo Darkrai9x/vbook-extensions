@@ -1,0 +1,28 @@
+{
+  "metadata": {
+    "name": "Muse Translate",
+    "author": "vBook",
+    "version": 9,
+    "source": "https://muse.ai",
+    "description": "Dịch nội dung bằng tài khoản Muse (muse.ai) của bạn. Đăng nhập muse.ai trong trình duyệt của vBook trước khi dùng",
+    "locale": "global",
+    "regexp": "",
+    "type": "translate",
+    "nsfw": false,
+    "encrypt": true
+  },
+  "script": {
+    "config": "config.js",
+    "action": "action.js",
+    "language": "language.js",
+    "model": "model.js",
+    "style": "style.js",
+    "translate": "translate.js"
+  },
+  "config": {
+    "support_auto_detect": true,
+    "max_line": 200,
+    "max_length": 12000,
+    "support_url": "https://muse.ai"
+  }
+}

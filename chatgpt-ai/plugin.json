@@ -2,7 +2,7 @@
   "metadata": {
     "name": "ChatGPT AI",
     "author": "vBook",
-    "version": 4,
+    "version": 5,
     "source": "https://platform.openai.com",
     "description": "Trợ lý AI dùng OpenAI ChatGPT (chat, tóm tắt, giải thích...)",
     "locale": "global",
@@ -61,6 +61,7 @@
       "format": "number"
     },
     "required_api_key": true,
+    "image_input": true,
     "support_url": "https://platform.openai.com/api-keys"
   }
 }
