@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Truyện QQ",
     "author": "vBook",
-    "version": 25,
+    "version": 26,
     "source": "https://truyenqqko.com",
     "regexp": "(https?://)?(www\\.)?truyenqq[a-z0-9]*\\.[a-z.]+/truyen-tranh/(?![0-9a-z-]*-chap-[0-9.-]+/?$)[0-9a-z-]+/?",
     "description": "Đọc truyện trên trang Truyện QQ",
